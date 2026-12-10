@@ -303,6 +303,8 @@ modules: ## Runs go mod to ensure proper vendoring.
 	go mod verify
 	cd $(TOOLS_DIR) && go mod tidy
 	cd $(TOOLS_DIR) && go mod verify
+	cd $(TOOLS_DIR)/setup-envtest && go mod tidy
+	cd $(TOOLS_DIR)/setup-envtest && go mod verify
 	cd $(APIS_DIR) && go mod tidy
 	cd $(APIS_DIR) && go mod verify
 	cd $(TEST_DIR) && go mod tidy
@@ -312,6 +314,7 @@ modules: ## Runs go mod to ensure proper vendoring.
 vendor: ## Runs go mod to ensure proper vendoring.
 	go mod vendor
 	cd $(TOOLS_DIR) && go mod vendor
+	cd $(TOOLS_DIR)/setup-envtest && go mod vendor
 	cd $(APIS_DIR) && go mod vendor
 	cd $(TEST_DIR) && go mod vendor
 
@@ -659,6 +662,6 @@ verify-boilerplate:
 
 .PHONY: verify-modules
 verify-modules: modules
-	@if !(git diff --quiet HEAD -- go.sum go.mod hack/tools/go.mod hack/tools/go.sum); then \
+	@if !(git diff --quiet HEAD -- go.sum go.mod hack/tools/go.mod hack/tools/go.sum hack/tools/setup-envtest/go.mod hack/tools/setup-envtest/go.sum); then \
 		echo "go module files are out of date"; exit 1; \
 	fi
