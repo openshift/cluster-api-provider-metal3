@@ -106,7 +106,7 @@ help:  ## Display this help
 
 .PHONY: unit
 unit: $(SETUP_ENVTEST) ## Run unit test
-	$(shell $(SETUP_ENVTEST) use -p env --os $(ENVTEST_OS) --arch $(ARCH) $(ENVTEST_K8S_VERSION) --bin-dir /tmp) && \
+	$(shell $(SETUP_ENVTEST) use -p env --os $(ENVTEST_OS) --arch $(ARCH) $(ENVTEST_K8S_VERSION) --bin-dir /tmp --use-deprecated-gcs=false) && \
 	go test ./controllers/... ./baremetal/... \
 		--ginkgo.no-color=$(GINKGO_NOCOLOR) \
 		$(GO_TEST_FLAGS) \
@@ -241,9 +241,9 @@ $(CONVERSION_GEN): $(TOOLS_DIR)/go.mod
 $(KUBEBUILDER): $(TOOLS_DIR)/go.mod
 	cd $(TOOLS_DIR) && ./install_kubebuilder.sh
 
-$(SETUP_ENVTEST): $(TOOLS_DIR)/go.mod
-	cd $(TOOLS_DIR) && \
-	go build -tags=tools -o $(BIN_DIR)/setup-envtest sigs.k8s.io/controller-runtime/tools/setup-envtest
+$(SETUP_ENVTEST): $(TOOLS_DIR)/setup-envtest/go.mod
+	cd $(TOOLS_DIR)/setup-envtest && \
+	go build -mod=vendor -tags=tools -o $(abspath $(TOOLS_BIN_DIR))/setup-envtest sigs.k8s.io/controller-runtime/tools/setup-envtest
 
 $(GINKGO): $(TOOLS_DIR)/go.mod
 	cd $(TOOLS_DIR) && go get github.com/onsi/ginkgo/v2/ginkgo@$(GINGKO_VER)
@@ -303,6 +303,8 @@ modules: ## Runs go mod to ensure proper vendoring.
 	go mod verify
 	cd $(TOOLS_DIR) && go mod tidy
 	cd $(TOOLS_DIR) && go mod verify
+	cd $(TOOLS_DIR)/setup-envtest && go mod tidy
+	cd $(TOOLS_DIR)/setup-envtest && go mod verify
 	cd $(APIS_DIR) && go mod tidy
 	cd $(APIS_DIR) && go mod verify
 	cd $(TEST_DIR) && go mod tidy
@@ -312,6 +314,7 @@ modules: ## Runs go mod to ensure proper vendoring.
 vendor: ## Runs go mod to ensure proper vendoring.
 	go mod vendor
 	cd $(TOOLS_DIR) && go mod vendor
+	cd $(TOOLS_DIR)/setup-envtest && go mod vendor
 	cd $(APIS_DIR) && go mod vendor
 	cd $(TEST_DIR) && go mod vendor
 
@@ -659,6 +662,6 @@ verify-boilerplate:
 
 .PHONY: verify-modules
 verify-modules: modules
-	@if !(git diff --quiet HEAD -- go.sum go.mod hack/tools/go.mod hack/tools/go.sum); then \
+	@if !(git diff --quiet HEAD -- go.sum go.mod hack/tools/go.mod hack/tools/go.sum hack/tools/setup-envtest/go.mod hack/tools/setup-envtest/go.sum); then \
 		echo "go module files are out of date"; exit 1; \
 	fi
